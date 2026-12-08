@@ -1,0 +1,41 @@
+xcode: Xcode 26.3 Build version 17C529 
+sdk: /Applications/Xcode_26.3.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.2.sdk
+--- app typecheck ---
+--- widget typecheck ---
+/Users/runner/work/qhmu-course/qhmu-course/QHMCourseWidget/QHMCourseWidget.swift:296:1: error: 'main' attribute cannot be used in a module that contains top-level code
+  1 | import WidgetKit
+    | |- note: top-level code defined in this source file
+    | `- note: pass '-parse-as-library' to compiler invocation if this is intentional
+  2 | import SwiftUI
+  3 | import AppIntents
+    :
+294 | }
+295 | 
+296 | @main
+    | `- error: 'main' attribute cannot be used in a module that contains top-level code
+297 | struct QHMCourseWidgetBundle: WidgetBundle {
+298 |     var body: some Widget {
+--- icon ---
+total 1376
+drwxr-xr-x  4 runner  staff     128 Dec  8 10:56 .
+drwxr-xr-x  3 runner  staff      96 Dec  8 10:56 ..
+-rw-r--r--  1 runner  staff     213 Dec  8 10:56 Contents.json
+-rw-r--r--  1 runner  staff  696667 Dec  8 10:56 icon-1024.png
+/Users/runner/work/qhmu-course/qhmu-course/QHMCourse/Assets.xcassets/AppIcon.appiconset/icon-1024.png: PNG image data, 1024 x 1024, 8-bit/color RGB, non-interlaced
+--- actool ---
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>com.apple.actool.compilation-results</key>
+	<dict>
+		<key>output-files</key>
+		<array>
+			<string>/tmp/act.plist</string>
+			<string>/tmp/actout/AppIcon60x60@2x.png</string>
+			<string>/tmp/actout/AppIcon76x76@2x~ipad.png</string>
+			<string>/tmp/actout/Assets.car</string>
+		</array>
+	</dict>
+</dict>
+</plist>
