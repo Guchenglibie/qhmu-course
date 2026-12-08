@@ -260,68 +260,93 @@ struct WeekView: View {
     }
 
     private func grid(doc: KBDoc, week: Int) -> some View {
-        let todayWd = Schedule.weekdayIndex(date: Date())
-        let isCurrentWeek = week == Schedule.weekNumber(doc: doc, date: Date())
-        let monday = Schedule.mondayOfWeek(doc: doc, week: week)
-        let rowH: CGFloat = 30
-
-        return VStack(spacing: 4) {
-            HStack(spacing: 4) {
-                Color.clear.frame(width: 20, height: 34)
-                ForEach(0..<7, id: \.self) { wd in
-                    let date = monday.flatMap {
-                        Schedule.calendar.date(byAdding: .day, value: wd, to: $0)
-                    }
-                    VStack(spacing: 0) {
-                        Text("周\(["一","二","三","四","五","六","日"][wd])")
-                            .font(.caption2)
-                        Text(date.map { "\(Schedule.calendar.component(.day, from: $0))" } ?? "")
-                            .font(.subheadline.weight(.bold))
-                    }
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 4)
-                    .background(isCurrentWeek && wd == todayWd
-                                ? Color.white : Color.clear,
-                                in: RoundedRectangle(cornerRadius: 10))
-                    .foregroundStyle(isCurrentWeek && wd == todayWd
-                                     ? Color(red: 0.09, green: 0.13, blue: 0.29)
-                                     : .white.opacity(0.85))
-                }
-            }
+        VStack(spacing: 4) {
+            weekdayHeader(doc: doc, week: week)
             HStack(alignment: .top, spacing: 4) {
-                VStack(spacing: 0) {
-                    ForEach(0..<10, id: \.self) { u in
-                        Text("\(u + 1)").font(.caption2)
-                            .foregroundStyle(.white.opacity(0.6))
-                            .frame(width: 20, height: rowH)
-                    }
-                }
+                periodLabels
                 ForEach(0..<7, id: \.self) { wd in
-                    ZStack(alignment: .top) {
-                        Color.clear.frame(height: rowH * 10)
-                        ForEach(Schedule.classes(doc: doc, weekday: wd, week: week)) { c in
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(c.entry.shortName)
-                                    .font(.caption2.weight(.bold)).lineLimit(3)
-                                Text(c.entry.roomShort)
-                                    .font(.system(size: 9)).opacity(0.85).lineLimit(2)
-                            }
-                            .foregroundStyle(.white)
-                            .padding(4)
-                            .frame(maxWidth: .infinity,
-                                   height: rowH * CGFloat(c.entry.units.count) - 4,
-                                   alignment: .topLeading)
-                            .glassEffect(.regular.tint(courseColor(c.entry.course).opacity(0.45)),
-                                         in: .rect(cornerRadius: 12))
-                            .offset(y: rowH * CGFloat(c.entry.firstUnit) + 2)
-                            .onTapGesture { detail = c.entry }
-                        }
-                    }
-                    .frame(maxWidth: .infinity)
+                    dayColumn(doc: doc, weekday: wd, week: week)
                 }
             }
         }
     }
+
+    private func weekdayHeader(doc: KBDoc, week: Int) -> some View {
+        let todayWd = Schedule.weekdayIndex(date: Date())
+        let isCurrentWeek = week == Schedule.weekNumber(doc: doc, date: Date())
+        let monday = Schedule.mondayOfWeek(doc: doc, week: week)
+        let names = ["一", "二", "三", "四", "五", "六", "日"]
+        return HStack(spacing: 4) {
+            Color.clear.frame(width: 20, height: 34)
+            ForEach(0..<7, id: \.self) { wd in
+                weekdayCell(name: names[wd],
+                            day: dayNumber(monday: monday, offset: wd),
+                            highlighted: isCurrentWeek && wd == todayWd)
+            }
+        }
+    }
+
+    private func dayNumber(monday: Date?, offset: Int) -> String {
+        guard let monday,
+              let date = Schedule.calendar.date(byAdding: .day, value: offset, to: monday)
+        else { return "" }
+        return "\(Schedule.calendar.component(.day, from: date))"
+    }
+
+    private func weekdayCell(name: String, day: String, highlighted: Bool) -> some View {
+        let bg: Color = highlighted ? .white : .clear
+        let fg: Color = highlighted
+            ? Color(red: 0.09, green: 0.13, blue: 0.29)
+            : .white.opacity(0.85)
+        return VStack(spacing: 0) {
+            Text("周\(name)").font(.caption2)
+            Text(day).font(.subheadline.weight(.bold))
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 4)
+        .background(bg, in: RoundedRectangle(cornerRadius: 10))
+        .foregroundStyle(fg)
+    }
+
+    private var periodLabels: some View {
+        VStack(spacing: 0) {
+            ForEach(0..<10, id: \.self) { u in
+                Text("\(u + 1)").font(.caption2)
+                    .foregroundStyle(.white.opacity(0.6))
+                    .frame(width: 20, height: 30)
+            }
+        }
+    }
+
+    private func dayColumn(doc: KBDoc, weekday: Int, week: Int) -> some View {
+        let classes = Schedule.classes(doc: doc, weekday: weekday, week: week)
+        return ZStack(alignment: .top) {
+            Color.clear.frame(height: 300)
+            ForEach(classes) { c in
+                classBlock(c)
+            }
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    private func classBlock(_ c: DayClass) -> some View {
+        let height: CGFloat = 30 * CGFloat(c.entry.units.count) - 4
+        let offsetY: CGFloat = 30 * CGFloat(c.entry.firstUnit) + 2
+        let tint: Color = courseColor(c.entry.course).opacity(0.45)
+        return VStack(alignment: .leading, spacing: 2) {
+            Text(c.entry.shortName)
+                .font(.caption2.weight(.bold)).lineLimit(3)
+            Text(c.entry.roomShort)
+                .font(.system(size: 9)).opacity(0.85).lineLimit(2)
+        }
+        .foregroundStyle(.white)
+        .padding(4)
+        .frame(maxWidth: .infinity, height: height, alignment: .topLeading)
+        .glassEffect(.regular.tint(tint), in: .rect(cornerRadius: 12))
+        .offset(y: offsetY)
+        .onTapGesture { detail = c.entry }
+    }
+
 }
 
 // MARK: - 设置
