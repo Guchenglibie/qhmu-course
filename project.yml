@@ -15,32 +15,6 @@ targets:
       - QHMCourse/Store.swift
       - QHMCourse/ContentView.swift
     resources: [QHMCourse/Assets.xcassets]
-    preBuildScripts:
-      - name: Diagnose typecheck
-        script: |
-          OUT=$(mktemp)
-          {
-          echo "xcode: $(xcodebuild -version | tr '\n' ' ')"
-          SDK=$(xcrun --sdk iphoneos --show-sdk-path)
-          echo "sdk: $SDK"
-          echo "--- app typecheck ---"
-          xcrun --sdk iphoneos swiftc -typecheck -target arm64-apple-ios26.0 -sdk "$SDK" "$SRCROOT/QHMCourse/QHMUCourseApp.swift" "$SRCROOT/QHMCourse/Models.swift" "$SRCROOT/QHMCourse/Store.swift" "$SRCROOT/QHMCourse/ContentView.swift" 2>&1 | head -40
-          echo "--- widget typecheck ---"
-          xcrun --sdk iphoneos swiftc -typecheck -target arm64-apple-ios26.0 -sdk "$SDK" "$SRCROOT/QHMCourseWidget/QHMCourseWidget.swift" 2>&1 | head -40
-          echo "--- icon ---"
-          ls -la "$SRCROOT/QHMCourse/Assets.xcassets/AppIcon.appiconset/"
-          file "$SRCROOT/QHMCourse/Assets.xcassets/AppIcon.appiconset/icon-1024.png"
-          echo "--- actool ---"
-          mkdir -p /tmp/actout
-          xcrun actool --compile /tmp/actout --platform iphoneos --minimum-deployment-target 26.0 --app-icon AppIcon --output-partial-info-plist /tmp/act.plist "$SRCROOT/QHMCourse/Assets.xcassets" 2>&1 | head -20
-          } > "$OUT" 2>&1
-          cp "$OUT" "$SRCROOT/diag.txt"
-          cd "$SRCROOT"
-          git config user.email diag@diag.local
-          git config user.name diag
-          git add diag.txt
-          git commit -m "build diag" >/dev/null 2>&1
-          git push -f origin HEAD:refs/heads/diag
     dependencies:
       - target: QHMCourseWidget
         embed: true
@@ -64,32 +38,6 @@ targets:
     type: app-extension
     platform: iOS
     sources: [QHMCourseWidget]
-    preBuildScripts:
-      - name: Diagnose typecheck
-        script: |
-          OUT=$(mktemp)
-          {
-          echo "xcode: $(xcodebuild -version | tr '\n' ' ')"
-          SDK=$(xcrun --sdk iphoneos --show-sdk-path)
-          echo "sdk: $SDK"
-          echo "--- app typecheck ---"
-          xcrun --sdk iphoneos swiftc -typecheck -target arm64-apple-ios26.0 -sdk "$SDK" "$SRCROOT/QHMCourse/QHMUCourseApp.swift" "$SRCROOT/QHMCourse/Models.swift" "$SRCROOT/QHMCourse/Store.swift" "$SRCROOT/QHMCourse/ContentView.swift" 2>&1 | head -40
-          echo "--- widget typecheck ---"
-          xcrun --sdk iphoneos swiftc -typecheck -target arm64-apple-ios26.0 -sdk "$SDK" "$SRCROOT/QHMCourseWidget/QHMCourseWidget.swift" 2>&1 | head -40
-          echo "--- icon ---"
-          ls -la "$SRCROOT/QHMCourse/Assets.xcassets/AppIcon.appiconset/"
-          file "$SRCROOT/QHMCourse/Assets.xcassets/AppIcon.appiconset/icon-1024.png"
-          echo "--- actool ---"
-          mkdir -p /tmp/actout
-          xcrun actool --compile /tmp/actout --platform iphoneos --minimum-deployment-target 26.0 --app-icon AppIcon --output-partial-info-plist /tmp/act.plist "$SRCROOT/QHMCourse/Assets.xcassets" 2>&1 | head -20
-          } > "$OUT" 2>&1
-          cp "$OUT" "$SRCROOT/diag.txt"
-          cd "$SRCROOT"
-          git config user.email diag@diag.local
-          git config user.name diag
-          git add diag.txt
-          git commit -m "build diag" >/dev/null 2>&1
-          git push -f origin HEAD:refs/heads/diag
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.qhmu.course.widget
