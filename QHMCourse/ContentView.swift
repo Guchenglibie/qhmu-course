@@ -214,13 +214,15 @@ struct WeekView: View {
     @State private var detail: KBEntry?
 
     var body: some View {
+        GeometryReader { geo in
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 if let doc = store.doc {
                     let current = Schedule.weekNumber(doc: doc, date: Date())
                     let shown = week ?? min(max(current, 1), doc.total_weeks ?? 20)
                     header(doc: doc, shown: shown)
-                    grid(doc: doc, week: shown)
+                    grid(doc: doc, week: shown,
+                         rowH: max(34, (geo.size.height - 260) / 10))
                 } else {
                     Text("还没有课表数据，去「设置」填数据地址")
                         .foregroundStyle(.white.opacity(0.8))
@@ -230,6 +232,7 @@ struct WeekView: View {
             .padding(.horizontal, 14)
             .padding(.top, 12)
             .padding(.bottom, 90)
+        }
         }
         .refreshable { await store.refresh() }
         .sheet(item: $detail) { CourseDetailView(entry: $0) }
@@ -259,13 +262,13 @@ struct WeekView: View {
         }
     }
 
-    private func grid(doc: KBDoc, week: Int) -> some View {
+    private func grid(doc: KBDoc, week: Int, rowH: CGFloat) -> some View {
         VStack(spacing: 4) {
             weekdayHeader(doc: doc, week: week)
             HStack(alignment: .top, spacing: 4) {
-                periodLabels
+                periodLabels(rowH: rowH)
                 ForEach(0..<7, id: \.self) { wd in
-                    dayColumn(doc: doc, weekday: wd, week: week)
+                    dayColumn(doc: doc, weekday: wd, week: week, rowH: rowH)
                 }
             }
         }
@@ -308,30 +311,30 @@ struct WeekView: View {
         .foregroundStyle(fg)
     }
 
-    private var periodLabels: some View {
+    private func periodLabels(rowH: CGFloat) -> some View {
         VStack(spacing: 0) {
             ForEach(0..<10, id: \.self) { u in
                 Text("\(u + 1)").font(.caption2)
                     .foregroundStyle(.white.opacity(0.6))
-                    .frame(width: 20, height: 30)
+                    .frame(width: 20, height: rowH)
             }
         }
     }
 
-    private func dayColumn(doc: KBDoc, weekday: Int, week: Int) -> some View {
+    private func dayColumn(doc: KBDoc, weekday: Int, week: Int, rowH: CGFloat) -> some View {
         let classes = Schedule.classes(doc: doc, weekday: weekday, week: week)
         return ZStack(alignment: .top) {
-            Color.clear.frame(height: 300)
+            Color.clear.frame(height: rowH * 10)
             ForEach(classes) { c in
-                classBlock(c)
+                classBlock(c, rowH: rowH)
             }
         }
         .frame(maxWidth: .infinity)
     }
 
-    private func classBlock(_ c: DayClass) -> some View {
-        let height: CGFloat = 30 * CGFloat(c.entry.units.count) - 4
-        let offsetY: CGFloat = 30 * CGFloat(c.entry.firstUnit) + 2
+    private func classBlock(_ c: DayClass, rowH: CGFloat) -> some View {
+        let height: CGFloat = rowH * CGFloat(c.entry.units.count) - 4
+        let offsetY: CGFloat = rowH * CGFloat(c.entry.firstUnit) + 2
         let tint: Color = courseColor(c.entry.course).opacity(0.45)
         return VStack(alignment: .leading, spacing: 2) {
             Text(c.entry.shortName)
