@@ -45,9 +45,9 @@ jobs:
       - name: 打包 IPA
         run: |
           APP="$(find build/Build/Products/Release-iphoneos -maxdepth 1 -name '*.app' | head -1)"
-          # 版本号与 Release tag 对齐：1.0.<构建号>
-          /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString 1.0.${{ github.run_number }}" "$APP/Info.plist" \
-            || /usr/libexec/PlistBuddy -c "Add :CFBundleShortVersionString string 1.0.${{ github.run_number }}" "$APP/Info.plist"
+          # 版本号与 Release tag 对齐：1.1.<构建号>
+          /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString 1.1.${{ github.run_number }}" "$APP/Info.plist" \
+            || /usr/libexec/PlistBuddy -c "Add :CFBundleShortVersionString string 1.1.${{ github.run_number }}" "$APP/Info.plist"
           /usr/libexec/PlistBuddy -c "Set :CFBundleVersion ${{ github.run_number }}" "$APP/Info.plist" \
             || /usr/libexec/PlistBuddy -c "Add :CFBundleVersion string ${{ github.run_number }}" "$APP/Info.plist"
           mkdir -p Payload
@@ -65,6 +65,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "v1.0.${{ github.run_number }}" QHMCourse.ipa \
-            --title "民大课表 v1.0.${{ github.run_number }}" \
+          gh release create "v1.1.${{ github.run_number }}" QHMCourse.ipa \
+            --title "民大课表 v1.1.${{ github.run_number }}" \
             --notes "自动构建（commit ${{ github.sha }}）。未签名 IPA，用签名工具安装。"
