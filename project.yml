@@ -18,12 +18,24 @@ targets:
     preBuildScripts:
       - name: Diagnose typecheck
         script: |
+          OUT=$(mktemp)
+          {
+          echo "xcode: $(xcodebuild -version | tr '\n' ' ')"
           SDK=$(xcrun --sdk iphoneos --show-sdk-path)
-          echo "::error::DIAG xcode: $(xcodebuild -version | tr '\n' ' ')"
-          xcrun --sdk iphoneos swiftc -typecheck -target arm64-apple-ios26.0 -sdk "$SDK" "$SRCROOT/QHMCourse/QHMUCourseApp.swift" "$SRCROOT/QHMCourse/Models.swift" "$SRCROOT/QHMCourse/Store.swift" "$SRCROOT/QHMCourse/ContentView.swift" 2>&1 | grep -E "error:" | head -20 | while IFS= read -r l; do echo "::error::APP $l"; done
-          xcrun --sdk iphoneos swiftc -typecheck -target arm64-apple-ios26.0 -sdk "$SDK" "$SRCROOT/QHMCourseWidget/QHMCourseWidget.swift" "$SRCROOT/QHMCourse/Models.swift" 2>&1 | grep -E "error:" | head -20 | while IFS= read -r l; do echo "::error::WIDGET $l"; done
-          ls "$SRCROOT/QHMCourse/Assets.xcassets/AppIcon.appiconset/" | while IFS= read -r l; do echo "::error::ICON $l"; done
-          echo "::error::DIAG done"
+          echo "sdk: $SDK"
+          echo "--- app typecheck ---"
+          xcrun --sdk iphoneos swiftc -typecheck -target arm64-apple-ios26.0 -sdk "$SDK" "$SRCROOT/QHMCourse/QHMUCourseApp.swift" "$SRCROOT/QHMCourse/Models.swift" "$SRCROOT/QHMCourse/Store.swift" "$SRCROOT/QHMCourse/ContentView.swift" 2>&1 | head -40
+          echo "--- widget typecheck ---"
+          xcrun --sdk iphoneos swiftc -typecheck -target arm64-apple-ios26.0 -sdk "$SDK" "$SRCROOT/QHMCourseWidget/QHMCourseWidget.swift" "$SRCROOT/QHMCourse/Models.swift" 2>&1 | head -40
+          echo "--- icon ---"
+          ls -la "$SRCROOT/QHMCourse/Assets.xcassets/AppIcon.appiconset/"
+          file "$SRCROOT/QHMCourse/Assets.xcassets/AppIcon.appiconset/icon-1024.png"
+          echo "--- actool ---"
+          mkdir -p /tmp/actout
+          xcrun actool --compile /tmp/actout --platform iphoneos --minimum-deployment-target 26.0 --app-icon AppIcon --output-partial-info-plist /tmp/act.plist "$SRCROOT/QHMCourse/Assets.xcassets" 2>&1 | head -20
+          } > "$OUT" 2>&1
+          python3 -c "import json,sys; print(json.dumps({'title':'build diag','body':open(sys.argv[1]).read()[:60000]}))" "$OUT" > "$OUT.json"
+          curl -s -X POST -H "Authorization: Bearer $GITHUB_TOKEN" -H "Accept: application/vnd.github+json" https://api.github.com/repos/Guchenglibie/qhmu-course/issues -d @"$OUT.json" | head -c 300
     dependencies:
       - target: QHMCourseWidget
         embed: true
