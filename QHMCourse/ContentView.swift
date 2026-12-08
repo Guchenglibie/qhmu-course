@@ -400,12 +400,32 @@ struct SettingsView: View {
                 if let err = store.errorMessage {
                     Text(err).font(.footnote).foregroundStyle(.orange)
                 }
+                glassCard {
+                    VStack(alignment: .leading, spacing: 8) {
+                        row("版本", appVersion)
+                        HStack {
+                            Text("仓库").foregroundStyle(.white.opacity(0.7))
+                            Spacer()
+                            Link("github.com/Guchenglibie/qhmu-course",
+                                 destination: URL(string: "https://github.com/Guchenglibie/qhmu-course")!)
+                                .fontWeight(.semibold)
+                        }
+                        .font(.subheadline)
+                    }
+                    .padding(16)
+                }
             }
             .padding(.horizontal, 18)
             .padding(.top, 12)
             .padding(.bottom, 90)
         }
         .onAppear { draft = store.dataURL }
+    }
+
+    private var appVersion: String {
+        let v = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "—"
+        let b = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "—"
+        return "\(v) (\(b))"
     }
 
     private func row(_ k: String, _ v: String) -> some View {
