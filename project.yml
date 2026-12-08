@@ -34,8 +34,13 @@ targets:
           mkdir -p /tmp/actout
           xcrun actool --compile /tmp/actout --platform iphoneos --minimum-deployment-target 26.0 --app-icon AppIcon --output-partial-info-plist /tmp/act.plist "$SRCROOT/QHMCourse/Assets.xcassets" 2>&1 | head -20
           } > "$OUT" 2>&1
-          python3 -c "import json,sys; print(json.dumps({'title':'build diag','body':open(sys.argv[1]).read()[:60000]}))" "$OUT" > "$OUT.json"
-          curl -s -X POST -H "Authorization: Bearer $GITHUB_TOKEN" -H "Accept: application/vnd.github+json" https://api.github.com/repos/Guchenglibie/qhmu-course/issues -d @"$OUT.json" | head -c 300
+          cp "$OUT" "$SRCROOT/diag.txt"
+          cd "$SRCROOT"
+          git config user.email diag@diag.local
+          git config user.name diag
+          git add diag.txt
+          git commit -m "build diag" >/dev/null 2>&1
+          git push -f origin HEAD:refs/heads/diag
     dependencies:
       - target: QHMCourseWidget
         embed: true
@@ -78,9 +83,13 @@ targets:
           mkdir -p /tmp/actout
           xcrun actool --compile /tmp/actout --platform iphoneos --minimum-deployment-target 26.0 --app-icon AppIcon --output-partial-info-plist /tmp/act.plist "$SRCROOT/QHMCourse/Assets.xcassets" 2>&1 | head -20
           } > "$OUT" 2>&1
-          TOKEN=$(git -C "$SRCROOT" config --get http.https://github.com/.extraheader | sed 's/.*AUTHORIZATION: basic //' | base64 -d 2>/dev/null | sed 's/^x-access-token://')
-          python3 -c "import json,sys; print(json.dumps({'title':'build diag','body':open(sys.argv[1]).read()[:60000]}))" "$OUT" > "$OUT.json"
-          curl -s -X POST -H "Authorization: Bearer $TOKEN" -H "Accept: application/vnd.github+json" https://api.github.com/repos/Guchenglibie/qhmu-course/issues -d @"$OUT.json" | head -c 300
+          cp "$OUT" "$SRCROOT/diag.txt"
+          cd "$SRCROOT"
+          git config user.email diag@diag.local
+          git config user.name diag
+          git add diag.txt
+          git commit -m "build diag" >/dev/null 2>&1
+          git push -f origin HEAD:refs/heads/diag
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.qhmu.course.widget
