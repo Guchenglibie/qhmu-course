@@ -341,7 +341,7 @@ struct WeekView: View {
         }
         .foregroundStyle(.white)
         .padding(4)
-        .frame(maxWidth: .infinity, height: height, alignment: .topLeading)
+        .frame(maxWidth: .infinity, minHeight: height, maxHeight: height, alignment: .topLeading)
         .glassEffect(.regular.tint(tint), in: .rect(cornerRadius: 12))
         .offset(y: offsetY)
         .onTapGesture { detail = c.entry }
