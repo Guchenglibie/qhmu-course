@@ -14,12 +14,14 @@ targets:
       - QHMCourse/Models.swift
       - QHMCourse/Store.swift
       - QHMCourse/ContentView.swift
+    resources: [QHMCourse/Assets.xcassets]
     dependencies:
       - target: QHMCourseWidget
         embed: true
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.qhmu.course
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         CODE_SIGN_STYLE: Manual
         DEVELOPMENT_TEAM: ""
         TARGETED_DEVICE_FAMILY: "1"
