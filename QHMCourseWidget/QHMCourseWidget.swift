@@ -60,12 +60,17 @@ enum CourseData {
         do {
             var req = URLRequest(url: url)
             req.cachePolicy = .reloadIgnoringLocalCacheData
-            req.timeoutInterval = 15
+            req.timeoutInterval = 8
             let (data, _) = try await URLSession.shared.data(for: req)
             let doc = try JSONDecoder().decode(KBDoc.self, from: data)
+            UserDefaults.standard.set(data, forKey: "kbCache")
             return todayState(doc: doc, now: Date())
         } catch {
-            return .failed("课表加载失败")
+            if let cached = UserDefaults.standard.data(forKey: "kbCache"),
+               let doc = try? JSONDecoder().decode(KBDoc.self, from: cached) {
+                return todayState(doc: doc, now: Date())
+            }
+            return .failed("课表加载失败，长按编辑检查数据地址")
         }
     }
 
@@ -153,9 +158,7 @@ struct CourseProvider: AppIntentTimelineProvider {
             entries += boundaries.sorted().map { CourseEntry(date: $0, state: state) }
         }
 
-        let tomorrow = Calendar.current.date(byAdding: .day, value: 1,
-                                             to: Calendar.current.startOfDay(for: now))!
-        let reload = Calendar.current.date(byAdding: .minute, value: 5, to: tomorrow)!
+        let reload = Calendar.current.date(byAdding: .minute, value: 30, to: now)!
         return Timeline(entries: entries, policy: .after(reload))
     }
 }
