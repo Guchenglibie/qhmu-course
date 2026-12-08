@@ -37,7 +37,7 @@ targets:
   QHMCourseWidget:
     type: app-extension
     platform: iOS
-    sources: [QHMCourseWidget]
+    sources: [QHMCourseWidget, QHMCourse/Models.swift]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.qhmu.course.widget
