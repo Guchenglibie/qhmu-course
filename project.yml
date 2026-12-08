@@ -14,7 +14,7 @@ targets:
       - QHMCourse/Models.swift
       - QHMCourse/Store.swift
       - QHMCourse/ContentView.swift
-    resources: [QHMCourse/Assets.xcassets]
+      - QHMCourse/Assets.xcassets
     dependencies:
       - target: QHMCourseWidget
         embed: true
