@@ -1,5 +1,45 @@
 import SwiftUI
 
+// MARK: - 动效规范（弹簧参数写成数字，全 app 共用）
+
+enum Motion {
+    /// 按压：ω=16, ζ=0.6 → response = 2π/ω ≈ 0.39
+    static let press = Animation.spring(response: 0.39, dampingFraction: 0.6)
+    /// 页面/周次切换：稍慢一点，带回弹
+    static let page = Animation.spring(response: 0.45, dampingFraction: 0.82)
+    /// 列表入场：轻快
+    static let appear = Animation.spring(response: 0.5, dampingFraction: 0.85)
+}
+
+/// 卡片按压：按下去缩小，松手弹簧回弹（一个组件一个动词：按）
+struct PressableStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? 0.97 : 1)
+            .animation(Motion.press, value: configuration.isPressed)
+    }
+}
+
+/// 入场：从下方 14pt 处淡入上浮，按序号错峰
+struct AppearModifier: ViewModifier {
+    let index: Int
+    @State private var shown = false
+    func body(content: Content) -> some View {
+        content
+            .opacity(shown ? 1 : 0)
+            .offset(y: shown ? 0 : 14)
+            .onAppear {
+                withAnimation(Motion.appear.delay(Double(index) * 0.05)) {
+                    shown = true
+                }
+            }
+    }
+}
+
+extension View {
+    func appearIn(_ index: Int) -> some View { modifier(AppearModifier(index: index)) }
+}
+
 // MARK: - 背景
 
 struct BackgroundView: View {
@@ -110,17 +150,23 @@ struct TodayView: View {
             }
         } else {
             if let focus = current ?? next {
-                heroCard(focus: focus, isCurrent: current != nil, nowMin: nowMin)
-                    .onTapGesture { detail = focus.entry }
+                Button { detail = focus.entry } label: {
+                    heroCard(focus: focus, isCurrent: current != nil, nowMin: nowMin)
+                }
+                .buttonStyle(PressableStyle())
+                .appearIn(0)
             } else {
                 glassCard {
                     Text("今日课程已结束").font(.headline).foregroundStyle(.white)
                         .frame(maxWidth: .infinity).padding(.vertical, 18)
                 }
             }
-            ForEach(classes) { c in
-                classRow(c, nowMin: nowMin, isNext: next?.id == c.id && current == nil)
-                    .onTapGesture { detail = c.entry }
+            ForEach(Array(classes.enumerated()), id: \.element.id) { i, c in
+                Button { detail = c.entry } label: {
+                    classRow(c, nowMin: nowMin, isNext: next?.id == c.id && current == nil)
+                }
+                .buttonStyle(PressableStyle())
+                .appearIn(i + 1)
             }
         }
     }
@@ -151,6 +197,7 @@ struct TodayView: View {
             if isCurrent {
                 ProgressView(value: min(max(progress, 0), 1))
                     .tint(.green)
+                    .animation(Motion.page, value: progress)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -212,6 +259,7 @@ struct WeekView: View {
     @EnvironmentObject var store: Store
     @State private var week: Int?
     @State private var detail: KBEntry?
+    @State private var weekDirection = 1
 
     var body: some View {
         GeometryReader { geo in
@@ -223,6 +271,12 @@ struct WeekView: View {
                     header(doc: doc, shown: shown)
                     grid(doc: doc, week: shown,
                          rowH: max(34, (geo.size.height - 260) / 10))
+                        .id(shown)
+                        .transition(.asymmetric(
+                            insertion: .move(edge: weekDirection > 0 ? .trailing : .leading)
+                                .combined(with: .opacity),
+                            removal: .move(edge: weekDirection > 0 ? .leading : .trailing)
+                                .combined(with: .opacity)))
                 } else {
                     Text("还没有课表数据，去「设置」填数据地址")
                         .foregroundStyle(.white.opacity(0.8))
@@ -246,14 +300,21 @@ struct WeekView: View {
                     .foregroundStyle(.white.opacity(0.75))
                 Text("第 \(shown) 周")
                     .font(.system(size: 32, weight: .heavy)).foregroundStyle(.white)
+                    .contentTransition(.numericText(value: Double(shown)))
             }
             Spacer()
             HStack(spacing: 10) {
-                Button { week = max(shown - 1, 1) } label: {
+                Button {
+                    weekDirection = -1
+                    withAnimation(Motion.page) { week = max(shown - 1, 1) }
+                } label: {
                     Image(systemName: "chevron.left").frame(width: 38, height: 38)
                 }
                 .buttonStyle(.glass)
-                Button { week = min(shown + 1, doc.total_weeks ?? 20) } label: {
+                Button {
+                    weekDirection = 1
+                    withAnimation(Motion.page) { week = min(shown + 1, doc.total_weeks ?? 20) }
+                } label: {
                     Image(systemName: "chevron.right").frame(width: 38, height: 38)
                 }
                 .buttonStyle(.glass)
